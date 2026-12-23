@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="atavoz-api-url" content="http://127.0.0.1:8001">
+  <title>Converge — Gerenciador de Quadros e Planos de Ação</title>
+  <link rel="stylesheet" href="style.css?v=atavoz-integrated-20261223-2">
+  <!-- Clerk UI -->
+  <script
+    defer
+    crossorigin="anonymous"
+    src="https://able-lamb-1561.clerk.accounts.dev/npm/@clerk/ui@1/dist/ui.browser.js">
+  </script>
+  <!-- Clerk -->
+  <script
+    defer
+    crossorigin="anonymous"
+    data-clerk-publishable-key="pk_test_YWJsZS1sYW1iLTE1NjEuY2xlcmsuYWNjb3VudHMuZGV2JA"
+    src="https://able-lamb-1561.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js">
+  </script>
+</head>
+<body class="auth-pending">
+<div id="auth-gate-status" role="status" aria-live="polite">Verificando seu perfil e suas permissões...</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo"><div class="logo-mark">C</div><span class="logo-name">CONVERGE</span></div>
+    </div>
+    <div class="nav-title">Navegação</div>
+    <nav class="nav" id="mainNavigation">
+      <button class="active" id="btnMainBoard" aria-label="Quadros de Ação" data-tooltip="Quadros de Ação" onclick="showMainBoard()">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+        <span>Quadros de Ação</span>
+      </button>
+      <button id="btnMyActions" aria-label="Minhas ações" data-tooltip="Minhas ações" onclick="showMyActions()">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
+        <span>Minhas ações</span><span id="myActionsBadge" class="nav-badge" aria-hidden="true" hidden></span>
+      </button>
+      <button id="btnTimeline" aria-label="Linha do tempo" data-tooltip="Linha do tempo" data-requires-permission="EVENTO_VISUALIZAR" onclick="showTimeline()">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+        <span>Linha do tempo</span>
+      </button>
+      <button id="btnSuggestions" aria-label="Sugestão" data-tooltip="Sugestão" onclick="showSuggestions()">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 1.7 6.3L20 11l-6.3 1.7L12 19l-1.7-6.3L4 11l6.3-1.7L12 3Z"/><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/></svg>
+        <span>Sugestão</span>
+      </button>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle">Quadros por Área</h1>
+        <p id="activeUserProfile" class="active-user-profile"></p>
+      </div>
+      <button class="ghost logout-button" id="btnLogout" type="button" onclick="logoutFromApp(this)">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none">
+          <path d="M10 17l5-5-5-5M15 12H3m9-7h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Sair</span>
+      </button>
+    </div>
+
+    <div class="area-selector-container" id="areaSelectorContainer">
+      <div class="area-pills" id="areaPills"></div>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <div class="search">
+        <input id="search" placeholder="Buscar por ação, título ou responsável..." oninput="render()">
+      </div>
+      <button class="atavoz-launch" id="atavozLaunch" type="button" aria-controls="atavozPanel" aria-expanded="false"><span aria-hidden="true">🎙</span> Atavoz</button>
+      <button class="primary" data-requires-permission="CARD_CRIAR" onclick="openForm()">＋ Novo Card</button>
+    </div>
+    <div class="quick-filter-bar" id="quickFilterBar" aria-label="Filtros rápidos">
+      <button type="button" class="quick-filter" data-quick-filter="responsavel" onclick="toggleQuickFilter('responsavel')">Responsável</button>
+      <button type="button" class="quick-filter" data-quick-filter="area" onclick="toggleQuickFilter('area')">Área responsável</button>
+      <button type="button" class="quick-filter" data-quick-filter="urgencia" onclick="toggleQuickFilter('urgencia')">Urgência</button>
+      <button type="button" class="quick-filter" data-quick-filter="status" onclick="toggleQuickFilter('status')">Status da atividade</button>
+      <button type="button" class="quick-filter" data-quick-filter="prazo" onclick="toggleQuickFilter('prazo')">Prazo</button>
+      <button type="button" class="quick-filter" data-quick-filter="concluidas" onclick="toggleQuickFilter('concluidas')">Ações concluídas</button>
+      <button type="button" class="quick-filter" data-quick-filter="suspensas" onclick="toggleQuickFilter('suspensas')">Ações suspensas</button>
+      <button type="button" class="quick-filter" data-quick-filter="canceladas" onclick="toggleQuickFilter('canceladas')">Ações canceladas</button>
+      <button type="button" class="quick-filter clear" onclick="clearQuickFilters()">Limpar filtros</button>
+    </div>
+
+    <div class="suggestion-toolbar" id="suggestionToolbar" hidden>
+      <label class="suggestion-search">
+        <span aria-hidden="true">⌕</span>
+        <input id="suggestionSearch" type="search" placeholder="Buscar na sugestão..." oninput="renderSuggestions()">
+      </label>
+      <button class="primary" type="button" onclick="toggleSuggestionComposer()">＋ Nova sugestão</button>
+    </div>
+
+    <section class="board" id="board"></section>
+  </main>
+</div>
+
+<div class="settings-modal" id="settingsModal">
+  <div class="settings-head">
+    <div>
+      <span class="eyebrow">Quadro de configuração</span>
+      <h3>Etiquetas personalizadas</h3>
+    </div>
+    <button class="ghost" onclick="closeSettings()" aria-label="Fechar configuração">×</button>
+  </div>
+  <p class="settings-help">Crie etiquetas para organizar as ações além do padrão.</p>
+  <div class="tag-create-row">
+    <input id="newTagName" maxlength="24" placeholder="Ex.: Em validação" onkeydown="if(event.key === 'Enter') addCustomTag()">
+    <input id="newTagColor" type="color" value="#0ea5e9" aria-label="Cor da etiqueta">
+    <button class="primary" onclick="addCustomTag()">Adicionar</button>
+  </div>
+  <div class="custom-tags-list" id="customTagsList"></div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeAll()"></div>
+<div class="modal" id="actionModal">
+  <h3>Configurar Prazo da Ação</h3>
+  <div class="field">
+    <label>Ação *</label>
+    <div class="mention-input-wrap">
+      <input id="modalActionText" placeholder="Descreva a ação..." oninput="handleTextMentionInput(event, 'modalActionText', 'modalActionMentionSuggestions')" onkeydown="handleTextMentionKeydown(event, 'modalActionText', 'modalActionMentionSuggestions')">
+      <div id="modalActionMentionSuggestions" class="mention-suggestions" role="listbox" aria-label="Pessoas para mencionar"></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="field"><label>Data Início</label><input type="date" id="modalStartDate" readonly></div>
+    <div class="field"><label>Prazo (dias) *</label><input type="number" id="modalDays" min="1" value="5" oninput="calculateModalDueDate()"></div>
+  </div>
+  <div class="grid2">
+    <div class="field"><label>Data Prevista Conclusão</label><input type="date" id="modalDueDate" readonly></div>
+    <div class="field">
+      <label>Responsável pela Ação *</label>
+      <div class="mention-input-wrap">
+        <input id="modalResponsible" placeholder="Digite @ para mencionar" oninput="handleResponsibleMentionInput()" onkeydown="handleResponsibleMentionKeydown(event)">
+        <div id="responsibleMentionSuggestions" class="mention-suggestions" role="listbox" aria-label="Pessoas responsáveis pela ação"></div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+    <button class="ghost" onclick="closeActionModal()">Cancelar</button>
+    <button class="primary" onclick="saveActionFromModal()">Confirmar Ação</button>
+  </div>
+</div>
+
+<div class="modal" id="transferModal">
+  <div class="action-detail-head">
+    <div>
+      <span class="eyebrow">Responsabilidade</span>
+      <h3>Transferir responsabilidade</h3>
+    </div>
+    <button class="ghost" onclick="closeTransferModal()" aria-label="Fechar transferência">×</button>
+  </div>
+  <p class="location-help">Escolha uma área para transferir o card ou uma pessoa para assumir a responsabilidade atual.</p>
+  <select id="transferAreaSelect" class="location-search-input"></select>
+  <button class="primary" style="width:100%;" onclick="confirmTransferCard()">Confirmar transferência</button>
+</div>
+
+<div class="modal" id="shareModal">
+  <div class="action-detail-head">
+    <div>
+      <span class="eyebrow">Compartilhamento</span>
+      <h3>Compartilhar card</h3>
+    </div>
+    <button class="ghost" onclick="closeShareModal()" aria-label="Fechar compartilhamento">×</button>
+  </div>
+  <p class="location-help">Selecione a área com a qual deseja compartilhar o card.</p>
+  <select id="shareAreaSelect" class="location-search-input"></select>
+  <button class="primary" style="width:100%;" onclick="confirmShareCard()">Confirmar compartilhamento</button>
+</div>
+
+<div class="modal" id="shareUserModal">
+  <div class="action-detail-head">
+    <div>
+      <span class="eyebrow">Compartilhamento</span>
+      <h3>Compartilhar com usuário</h3>
+    </div>
+    <button class="ghost" onclick="closeShareUserModal()" aria-label="Fechar compartilhamento">×</button>
+  </div>
+  <p class="location-help">A pessoa terá acesso de leitura ao card, sem substituir o responsável atual.</p>
+  <select id="shareUserSelect" class="location-search-input"></select>
+  <button class="primary" style="width:100%;" onclick="confirmShareUserCard()">Compartilhar com usuário</button>
+</div>
+
+<div class="card-detail-modal" id="cardDetailModal">
+  <div class="detail-header" id="detailHeader">
+    <div class="detail-status-picker">
+      <label for="detailStatusSelect">Status</label>
+      <select id="detailStatusSelect" onchange="changeCardStatusFromDetail(this.value)">
+        <option>A Fazer</option>
+        <option>Em Andamento</option>
+        <option value="Concluídos">Concluído</option>
+        <option>Suspenso</option>
+        <option>Cancelado</option>
+      </select>
+    </div>
+    <div class="detail-header-actions">
+      <span onclick="editCurrentCardFromModal()" title="Editar Card">✏️</span>
+      <span onclick="openSettings()" title="Configuração">⚙️</span>
+      <span onclick="closeCardDetailModal()" title="Fechar">✕</span>
+    </div>
+  </div>
+  <div class="detail-body">
+    <div class="detail-left">
+      <h2 id="detailTitle">Título do Card</h2>
+
+      <div id="detailTagsContainer" class="badges" style="margin-bottom: 12px;"></div>
+      <div id="detailMeta" class="card-detail-meta"></div>
+
+      <div class="quick-btns">
+        <button type="button" id="tagsTrigger" class="quick-btn" onclick="event.stopPropagation(); openPopover('popoverTags')">🏷️ Etiquetas</button>
+        <button type="button" class="quick-btn" onclick="openShareCard()">↗ Compartilhar com área</button>
+        <button type="button" class="quick-btn" onclick="openShareUserCard()">👤 Compartilhar com usuário</button>
+        <button type="button" class="quick-btn" onclick="openTransferCard()">⇄ Transferir responsabilidade</button>
+        
+        <div class="popover" id="popoverTags">
+          <div class="popover-title">Selecionar Etiquetas</div>
+          <div id="tagOptions"></div>
+        </div>
+
+      </div>
+
+      <div class="detail-section-title">
+        <span>≡ Descrição</span>
+        <span class="inline-save-hint">Salva automaticamente</span>
+      </div>
+      <div class="mention-input-wrap detail-description-mention-wrap">
+        <textarea class="detail-desc-box detail-desc-editor" id="detailDesc" placeholder="Escreva uma descrição..." oninput="updateDetailDescription(); handleTextMentionInput(event, 'detailDesc', 'detailDescMentionSuggestions')" onkeydown="handleTextMentionKeydown(event, 'detailDesc', 'detailDescMentionSuggestions')" onblur="refreshAfterDescriptionEdit()"></textarea>
+        <div id="detailDescMentionSuggestions" class="mention-suggestions" role="listbox" aria-label="Pessoas para mencionar"></div>
+      </div>
+
+      <div class="detail-section-title">
+        <span>☑ Plano de Ação</span>
+        <span id="detailPlanStatus" class="plan-status-badge neutral">Sem ações cadastradas</span>
+      </div>
+      <div class="detail-action-progress" id="detailActionProgress">
+        <div class="progress-label">
+          <span>Progresso do Plano de Ação</span>
+          <strong id="detailActionProgressValue" class="progress-percentage">0%</strong>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill bg-red" id="detailActionProgressFill" style="width: 0%"></div>
+        </div>
+      </div>
+      <div id="detailActionsList" style="margin-bottom: 24px;"></div>
+      <div class="detail-action-create">
+        <button class="primary" onclick="startDetailAction()">＋ Criar ação</button>
+      </div>
+      <div class="detail-section-title history-toggle" id="historyToggle" tabindex="0" role="button" aria-expanded="false" onclick="toggleHistoryExpanded()" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleHistoryExpanded(); }">
+        <span>↺ Histórico de movimentação</span>
+        <span class="history-chevron" aria-hidden="true">▾</span>
+      </div>
+      <div id="detailHistoryList" class="history-list collapsed"></div>
+    </div>
+
+    <div class="detail-right">
+      <div class="detail-section-title" style="margin-bottom: 16px;">
+        <span>💬 Comentários e atividade</span>
+      </div>
+
+      <div class="comment-input-box">
+        <div class="comment-toolbar">
+          <span onmousedown="event.preventDefault()" onclick="formatComment('Tt')"><b>Tt</b></span>
+          <span onmousedown="event.preventDefault()" onclick="formatComment('B')"><b>B</b></span>
+          <span onmousedown="event.preventDefault()" onclick="formatComment('I')"><i>I</i></span>
+          <span onmousedown="event.preventDefault()" onclick="formatComment('Quote')">❞</span>
+          <span onclick="triggerCommentFileUpload()">📎</span>
+        </div>
+        <input type="file" id="commentFileInput" style="display:none;" onchange="handleCommentFileUpload(event)">
+        <div class="mention-editor-wrap">
+          <div id="newCommentText" class="rich-comment-editor" contenteditable="true" data-placeholder="Escreva um comentário..." oninput="handleMentionInput(event)" onkeydown="handleMentionKeydown(event)"></div>
+          <div id="mentionSuggestions" class="mention-suggestions" role="listbox" aria-label="Pessoas para mencionar"></div>
+        </div>
+      </div>
+      <button class="primary" style="margin-bottom: 20px;" onclick="addComment()">Salvar</button>
+
+      <div class="comment-list" id="detailCommentsList"></div>
+    </div>
+  </div>
+</div>
+
+<aside class="drawer" id="cardDrawer">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">Novo Card</h3>
+    <button class="ghost" onclick="closeDrawer()">×</button>
+  </div>
+  <div class="form">
+    <input type="hidden" id="cardId">
+
+    <div class="field">
+      <label>Título do Card *</label>
+      <div class="mention-input-wrap">
+        <input id="fTitle" placeholder="Informe o título principal do card" oninput="handleTextMentionInput(event, 'fTitle', 'fTitleMentionSuggestions')" onkeydown="handleTextMentionKeydown(event, 'fTitle', 'fTitleMentionSuggestions')">
+        <div id="fTitleMentionSuggestions" class="mention-suggestions" role="listbox" aria-label="Pessoas para mencionar"></div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Descrição</label>
+      <div class="mention-input-wrap">
+        <textarea id="fDesc" placeholder="Detalhes, contextualização ou observações..." oninput="handleTextMentionInput(event, 'fDesc', 'fDescMentionSuggestions')" onkeydown="handleTextMentionKeydown(event, 'fDesc', 'fDescMentionSuggestions')"></textarea>
+        <div id="fDescMentionSuggestions" class="mention-suggestions" role="listbox" aria-label="Pessoas para mencionar"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label>Área do Quadro *</label>
+        <select id="fArea"></select>
+      </div>
+      <div class="field">
+        <label>Subárea</label>
+        <input id="fSubarea" list="subareaOptions" maxlength="40" placeholder="Selecione ou defina a subárea">
+        <datalist id="subareaOptions"></datalist>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label>Quem criou *</label>
+        <input id="fCreator" type="email" readonly aria-readonly="true">
+      </div>
+      <div class="field">
+        <label>Responsável atual *</label>
+        <input id="fResponsible" readonly aria-readonly="true">
+      </div>
+      <div class="field">
+        <label>Urgência *</label>
+        <select id="fUrgencia">
+          <option value="Não">Não</option>
+          <option value="Sim">Sim</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label>Visibilidade *</label>
+        <select id="fVisibility" onchange="toggleUsersSelection()">
+          <option value="area">Equipe inteira</option>
+          <option value="selected">Pessoas específicas</option>
+        </select>
+      </div>
+      <div class="field" id="usersField" style="display:none;">
+        <label>Pessoas com acesso ao ComGestor</label>
+        <div class="mention-input-wrap">
+          <input id="fSelectedUsers" placeholder="Digite @ para mencionar pessoas" oninput="handleSelectedUsersMentionInput()" onkeydown="handleSelectedUsersMentionKeydown(event)">
+          <div id="selectedUsersMentionSuggestions" class="mention-suggestions" role="listbox" aria-label="Pessoas para compartilhar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px; border-top:1px solid var(--line); padding-top:16px;">
+      <button type="button" class="ghost" id="btnSuspend" style="color:#dc2626; border-color:#fecaca; display:none;" onclick="suspendCurrentCard()">Suspender por tempo indeterminado</button>
+      <button type="button" class="primary" onclick="saveCard()">Salvar Card</button>
+    </div>
+  </div>
+</aside>
+
+<aside class="atavoz-panel" id="atavozPanel" aria-label="Atavoz" aria-hidden="true">
+  <header class="atavoz-panel-head"><div class="atavoz-brand"><span class="atavoz-mark">◖</span><div><h2>Atavoz</h2><p>Grave, transcreva e transforme suas reuniões em atas.</p></div></div><button class="atavoz-close" id="atavozClose" aria-label="Fechar Atavoz">×</button></header>
+  <nav class="atavoz-tabs" aria-label="Atavoz"><button class="selected" data-atavoz-tab="record">♩&nbsp; Gravar</button><button data-atavoz-tab="minutes">▤&nbsp; Minhas Atas</button></nav>
+  <section class="atavoz-view" id="atavozRecordView"><label class="atavoz-label" for="atavozTitle">Nome da reunião</label><input id="atavozTitle" placeholder="Ex.: Reunião semanal"><label class="atavoz-label" for="atavozOrganizer">Responsável</label><input id="atavozOrganizer" placeholder="Quem está conduzindo?"><label class="atavoz-calendar-option"><input id="atavozCalendarEvent" type="checkbox"> Preparar evento no Google Agenda</label><small id="atavozCalendarStatus" class="atavoz-calendar-status"></small><p class="atavoz-consent">Informe os participantes e confirme a autorização antes de gravar.</p><div class="atavoz-recorder"><button class="atavoz-mic" id="atavozMic" aria-label="Iniciar gravação">🎙</button><strong id="atavozTimer">Clique para gravar</strong><small id="atavozHint">ou use o atalho&nbsp; ⌘ + G</small></div><button class="atavoz-stop" id="atavozStop" disabled>Finalizar gravação</button><p class="atavoz-message" id="atavozMessage" role="status"></p><a class="atavoz-integration" href="./Atavoz_MVP/README.md" target="_blank" rel="noopener"><strong>✦&nbsp; Integração com ComGestor</strong><span>Conecte suas atas diretamente com os planos de ação.</span><b>→</b></a><a class="atavoz-help" href="./Atavoz_MVP/README.md" target="_blank" rel="noopener">ⓘ&nbsp; Saiba mais sobre o Atavoz ↗</a></section>
+  <section class="atavoz-view" id="atavozMinutesView" hidden><div class="atavoz-minutes-head"><h3>Reuniões registradas</h3><button id="atavozRefresh" type="button">Atualizar</button></div><p class="atavoz-empty" id="atavozEmpty">Nenhuma reunião registrada ainda.</p><div id="atavozRecordings"></div><a class="atavoz-help" href="./Atavoz_MVP/README.md" target="_blank" rel="noopener">Saiba mais sobre o Atavoz ↗</a></section>
+</aside><button class="atavoz-scrim" id="atavozScrim" aria-label="Fechar Atavoz"></button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./comgestor-client.js" defer></script>
+<script src="./script.js" defer></script>
+<script src="./atavoz-widget.js?v=atavoz-integrated-20261223-2" defer></script>
+</body>
+</html>
